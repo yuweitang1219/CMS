@@ -516,6 +516,7 @@ function renderMiniCalendar() {
             }).catch(() => {});
         } catch(e) {}
         
+        const today = new Date();
         const year = state.currentCalendarMonth.getFullYear();
         const month = state.currentCalendarMonth.getMonth();
         
@@ -562,7 +563,6 @@ function renderMiniCalendar() {
         }
         
         // Renders current month days
-        const today = new Date();
         for (let d = 1; d <= totalDays; d++) {
             const dayDiv = document.createElement("div");
             dayDiv.className = "mini-day";
