@@ -30,7 +30,11 @@
     <!-- Main Stylesheet -->
     <link rel="stylesheet" href="/styles.css?v=38.0">
     <script>
-        if (window.location.pathname === "/" && (window.innerWidth <= 1024 || /iPad|Tablet|Android/i.test(navigator.userAgent))) {
+        if (window.location.pathname === "/" && (
+            window.innerWidth <= 1366 || 
+            /iPad|Tablet|Android/i.test(navigator.userAgent) || 
+            (navigator.maxTouchPoints && navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent))
+        )) {
             window.location.replace("/tablet");
         }
     </script>
