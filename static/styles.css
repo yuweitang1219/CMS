@@ -1,5 +1,5 @@
 /* CSS Design Tokens - Ultra-Premium Light Studio Theme (Default) */
-:root {
+:root, [data-theme="light"] {
     --bg-dark: #f8fafc;
     --bg-indigo: #ffffff;
     --bg-input: #ffffff;

@@ -1880,29 +1880,33 @@ function switchWorktab(tabName) {
 function toggleTheme() {
     const currentTheme = document.documentElement.getAttribute("data-theme") || (document.body && document.body.getAttribute("data-theme")) || "light";
     const themeIcon = document.getElementById("theme-icon");
-    if (currentTheme === "dark") {
-        document.documentElement.setAttribute("data-theme", "light");
-        if (document.body) document.body.setAttribute("data-theme", "light");
-        if (themeIcon) themeIcon.className = "fa-solid fa-moon";
-        localStorage.setItem("app_theme", "light");
-    } else {
-        document.documentElement.setAttribute("data-theme", "dark");
-        if (document.body) document.body.setAttribute("data-theme", "dark");
-        if (themeIcon) themeIcon.className = "fa-solid fa-sun";
-        localStorage.setItem("app_theme", "dark");
+    const newTheme = currentTheme === "dark" ? "light" : "dark";
+    
+    document.documentElement.setAttribute("data-theme", newTheme);
+    if (document.body) {
+        document.body.setAttribute("data-theme", newTheme);
+        document.body.removeAttribute("style");
     }
+    if (themeIcon) {
+        themeIcon.className = newTheme === "dark" ? "fa-solid fa-sun" : "fa-solid fa-moon";
+    }
+    try {
+        localStorage.setItem("app_theme", newTheme);
+    } catch(e) {}
 }
 
-// Restore saved theme on page load (Default to Dark theme for tablet, Light for workstation)
-const isTabletPage = window.location.pathname.includes("tablet") || (document.body && document.body.dataset && document.body.dataset.theme === "dark");
-const defaultTheme = isTabletPage ? "dark" : "light";
+// Restore saved theme on page load (Default to Light theme)
+const defaultTheme = "light";
 let savedTheme = defaultTheme;
 try {
     savedTheme = localStorage.getItem("app_theme") || defaultTheme;
 } catch(e) {}
 document.documentElement.setAttribute("data-theme", savedTheme);
 document.addEventListener("DOMContentLoaded", () => {
-    if (document.body) document.body.setAttribute("data-theme", savedTheme);
+    if (document.body) {
+        document.body.setAttribute("data-theme", savedTheme);
+        document.body.removeAttribute("style");
+    }
     const themeIcon = document.getElementById("theme-icon");
     if (themeIcon) themeIcon.className = savedTheme === "dark" ? "fa-solid fa-sun" : "fa-solid fa-moon";
     
