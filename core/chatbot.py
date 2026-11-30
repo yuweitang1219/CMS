@@ -670,14 +670,50 @@ JSON 必須包含以下兩個鍵：
         else:
             cleaned_json_text = text.replace("```json", "").replace("```", "").strip()
 
+        def _repair_json_brackets(s):
+            in_str = False
+            escape = False
+            stack = []
+            res = []
+            for c in s:
+                if escape:
+                    escape = False
+                    res.append(c)
+                elif c == "\\":
+                    escape = True
+                    res.append(c)
+                elif c == '"':
+                    in_str = not in_str
+                    res.append(c)
+                elif in_str:
+                    res.append(c)
+                elif c == '{':
+                    stack.append('}')
+                    res.append(c)
+                elif c == '[':
+                    stack.append(']')
+                    res.append(c)
+                elif c in ('}', ']'):
+                    if stack:
+                        res.append(stack.pop())
+                    else:
+                        res.append(c)
+                else:
+                    res.append(c)
+            return "".join(res)
+
         try:
             data = json.loads(cleaned_json_text)
-        except Exception as json_err:
-            logger.warning(f"Failed to parse JSON from Gemini response: {json_err} (Raw text: {repr(text[:100])})")
-            data = {
-                "updated_state": state,
-                "reply_text": text if text and not text.startswith("{") else "已收到您的訊息，個案資料已儲存。"
-            }
+        except Exception:
+            try:
+                data = json.loads(_repair_json_brackets(cleaned_json_text))
+                logger.info("Successfully recovered JSON from Gemini response using bracket repair.")
+            except Exception as json_err:
+                logger.warning(f"Failed to parse JSON from Gemini response: {json_err} (Raw text: {repr(text[:100])})")
+                data = {
+                    "updated_state": state,
+                    "reply_text": text if text and not text.startswith("{") else "已收到您的訊息，個案資料已儲存。"
+                }
         new_state = data.get("updated_state", {})
         
         # Merge new_state with old state to prevent data loss (losing memory during the conversation)

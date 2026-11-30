@@ -3454,6 +3454,8 @@ def get_index(request: Request):
     return FileResponse("static/index.html", headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"})
 
 @app.get("/tablet")
+@app.get("/calendar")
+@app.get("/dashboard")
 def get_tablet():
     return FileResponse("static/tablet.html", headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"})
 

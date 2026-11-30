@@ -11,12 +11,21 @@ function getApiUrl(path) {
     return origin + (path.startsWith("/") ? path : "/" + path);
 }
 
+let initialCachedEvents = [];
+let initialCachedTodos = [];
+try {
+    const rawEv = localStorage.getItem("cached_events");
+    if (rawEv) initialCachedEvents = JSON.parse(rawEv);
+    const rawTd = localStorage.getItem("cached_todos");
+    if (rawTd) initialCachedTodos = JSON.parse(rawTd);
+} catch (e) {}
+
 let state = {
     hasUsers: false,
     loggedIn: false,
     username: "",
-    todos: [],
-    events: [],
+    todos: initialCachedTodos,
+    events: initialCachedEvents,
     todoFilter: "all", // 'all', 'active', 'completed'
     selectedDate: new Date(),
     currentCalendarMonth: new Date(),
@@ -31,6 +40,20 @@ let state = {
 
 // Page Init
 document.addEventListener("DOMContentLoaded", () => {
+    // Keep tablet screen awake for electronic signage
+    if ('wakeLock' in navigator) {
+        let wakeLockObj = null;
+        const acquireWakeLock = async () => {
+            try {
+                wakeLockObj = await navigator.wakeLock.request('screen');
+            } catch (err) {}
+        };
+        acquireWakeLock();
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') acquireWakeLock();
+        });
+    }
+
     checkAuthStatus();
     startClock();
     updateWeather();
@@ -161,9 +184,11 @@ async function checkAuthStatus() {
     }
     
     renderMiniCalendar();
-    await loadSettings();
-    await fetchTodos();
-    await fetchEvents();
+    renderEvents();
+    renderTodos();
+    loadSettings();
+    fetchTodos();
+    fetchEvents();
     
     // Start background sync every 10 seconds for real-time updates without flickering
     if (state.syncInterval) clearInterval(state.syncInterval);
@@ -251,6 +276,9 @@ async function fetchTodos(showLoading = true) {
         }
         if (response.ok) {
             const newTodos = await response.json();
+            try {
+                localStorage.setItem("cached_todos", JSON.stringify(newTodos));
+            } catch (e) {}
             if (!areTodosEqual(state.todos, newTodos)) {
                 state.todos = newTodos;
                 renderTodos();
@@ -418,15 +446,20 @@ async function fetchEvents(showLoading = true) {
         const data = JSON.parse(text);
         
         if (data.error === "not_authorized" || data.error === "unauthorized_by_google") {
-            disconnectedEl.classList.remove("hidden");
-            connectedEl.classList.add("hidden");
+            if (!state.events || state.events.length === 0) {
+                if (disconnectedEl) disconnectedEl.classList.remove("hidden");
+                if (connectedEl) connectedEl.classList.add("hidden");
+            }
             updateGoogleBadge(false);
         } else if (data.events || data.items) {
-            disconnectedEl.classList.add("hidden");
-            connectedEl.classList.remove("hidden");
+            if (disconnectedEl) disconnectedEl.classList.add("hidden");
+            if (connectedEl) connectedEl.classList.remove("hidden");
             updateGoogleBadge(true);
             
-            const newEvents = data.items || [];
+            const newEvents = data.items || data.events || [];
+            try {
+                localStorage.setItem("cached_events", JSON.stringify(newEvents));
+            } catch (e) {}
             if (!areEventsEqual(state.events, newEvents)) {
                 state.events = newEvents;
                 renderMiniCalendar();
@@ -435,6 +468,8 @@ async function fetchEvents(showLoading = true) {
         }
     } catch (error) {
         console.error("Failed to fetch calendar events:", error);
+        // Silently retry in 5 seconds if initial fetch failed
+        setTimeout(() => { fetchEvents(false); }, 5000);
         fetch('/api/debug/js-error', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -999,47 +1034,7 @@ function toggleVoiceInput(inputId, micBtnId, onCompleteCallback) {
     }
 }
 
-async function fetchEvents(showLoading = true) {
-    const disconnectedEl = document.getElementById("calendar-disconnected-state");
-    const connectedEl = document.getElementById("calendar-connected-state");
-    
-    try {
-        const response = await fetch("/api/calendar/events");
-        const status = response.status;
-        const text = await response.text();
 
-        if (status === 401) {
-            checkAuthStatus();
-            return;
-        }
-        
-        const data = JSON.parse(text);
-        const newEvents = data.items || data.events || [];
-
-        if (data.error === "not_authorized" || data.error === "unauthorized_by_google") {
-            updateGoogleBadge(false);
-            if (newEvents.length > 0) {
-                if (disconnectedEl) disconnectedEl.classList.add("hidden");
-                if (connectedEl) connectedEl.classList.remove("hidden");
-            } else {
-                if (disconnectedEl) disconnectedEl.classList.remove("hidden");
-                if (connectedEl) connectedEl.classList.add("hidden");
-            }
-        } else {
-            if (disconnectedEl) disconnectedEl.classList.add("hidden");
-            if (connectedEl) connectedEl.classList.remove("hidden");
-            updateGoogleBadge(true);
-        }
-
-        if (!areEventsEqual(state.events, newEvents)) {
-            state.events = newEvents;
-            renderMiniCalendar();
-            renderEvents();
-        }
-    } catch (error) {
-        console.error("Failed to fetch calendar events:", error);
-    }
-}
 
 async function parseCalendarTextAPI(text) {
     const response = await fetch("/api/calendar/parse-event", {

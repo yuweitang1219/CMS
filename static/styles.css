@@ -41,6 +41,11 @@
     --text-secondary: #94a3b8;
     --text-muted: #64748b;
     
+    --accent-cyan: #38bdf8;
+    --accent-purple: #a855f7;
+    --accent-orange: #fb923c;
+    --accent-green: #34d399;
+    
     --glass-bg: #151821;
     --glass-border: rgba(255, 255, 255, 0.08);
     --glass-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
@@ -998,8 +1003,8 @@ input:focus, select:focus, textarea:focus {
 
 .mini-day {
     position: relative;
-    height: 58px;
-    min-height: 58px;
+    height: 100%;
+    min-height: 68px;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
